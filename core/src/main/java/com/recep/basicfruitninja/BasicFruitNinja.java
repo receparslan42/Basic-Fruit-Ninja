@@ -36,6 +36,10 @@ public class BasicFruitNinja extends ApplicationAdapter implements InputProcesso
     private int lives = -1;
     private int score = 0;
 
+    // Time the game over screen stays before a touch can close it
+    private static final float GAME_OVER_DELAY = 1f;
+    private float gameOverTime = 0;
+
     // Generation speed of the fruits
     private final float startGenSpeed = 1.3f;
     private float genCounter = 0;
@@ -82,16 +86,13 @@ public class BasicFruitNinja extends ApplicationAdapter implements InputProcesso
         // Draw the background
         batch.draw(background, 0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 
-        // Check if the game is restarted
-        if (lives == 0 && Gdx.input.isTouched())
-            lives = -1;
-
         // Check the game state
         if (lives == -1) {
             // Game start
             font.draw(batch, "Cut To Play", Gdx.graphics.getWidth() / 2f - 301, Gdx.graphics.getHeight() / 2f + 43);
         } else if (lives == 0) {
             // Game Over
+            gameOverTime += Gdx.graphics.getDeltaTime();
             font.draw(batch, "Click To Restart", Gdx.graphics.getWidth() / 2f - 418.5f, Gdx.graphics.getHeight() / 2f + 153);
             font.setColor(Color.RED);
             font.draw(batch, "Game Over", Gdx.graphics.getWidth() / 2f - 291, Gdx.graphics.getHeight() / 2f + 43);
@@ -189,6 +190,11 @@ public class BasicFruitNinja extends ApplicationAdapter implements InputProcesso
     public void dispose() {
         batch.dispose();
         font.dispose();
+        background.dispose();
+        apple.dispose();
+        cherry.dispose();
+        pear.dispose();
+        bomb.dispose();
     }
 
     @Override
@@ -208,6 +214,9 @@ public class BasicFruitNinja extends ApplicationAdapter implements InputProcesso
 
     @Override
     public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+        // Leave the game over screen only with a new touch after a short delay
+        if (lives == 0 && gameOverTime >= GAME_OVER_DELAY)
+            lives = -1;
         return false;
     }
 
@@ -228,9 +237,10 @@ public class BasicFruitNinja extends ApplicationAdapter implements InputProcesso
             // Start the game
             lives = 4;
             score = 0;
+            gameOverTime = 0;
             genSpeed = startGenSpeed;
             fruitArrayList.clear();
-        } else {
+        } else if (lives > 0) {
             // Game is running
             Vector2 clickPosition = new Vector2(screenX, Gdx.graphics.getHeight() - screenY); // Position of the click
 
@@ -247,6 +257,10 @@ public class BasicFruitNinja extends ApplicationAdapter implements InputProcesso
                     else
                         score++;
                     toRemove.add(fruit);
+
+                    // Ignore the remaining fruits when the last life is lost
+                    if (lives == 0)
+                        break;
                 }
             }
             fruitArrayList.removeAll(toRemove);
